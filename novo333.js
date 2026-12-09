@@ -142,18 +142,16 @@
     function update() {
         if (currentImage) {
             if (isMoving) {
-                // Movimento orgânico leve
                 moveX += Math.sin(Date.now() / 500) * 0.3;
                 moveY += Math.cos(Date.now() / 700) * 0.3;
             }
             
-            // Adiciona a direção das setas (funciona independente do isMoving)
             moveX += moveDir.x;
             moveY += moveDir.y;
 
-            // Aplica Zoom e Posição simultaneamente
             currentImage.style.transform = `translate(${moveX}px, ${moveY}px) scale(${currentScale})`;
         }
+        requestAnimationFrame(update);
     }
     update();
 })();
