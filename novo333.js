@@ -18,17 +18,11 @@
             return;
         }
 
-        // Remove imagem anterior se existir
         if (currentImage) currentImage.remove();
 
-        // Criar a imagem
         const imgOverlay = document.createElement('img');
         imgOverlay.id = "script-photo-overlay";
         imgOverlay.src = src;
-        
-        // ESTILO CRUCIAL: 
-        // Usamos position: absolute e preenchemos 100% do pai.
-        // O object-fit: cover garante que a foto preencha a borda sem distorcer.
         imgOverlay.style = `
             position: absolute;
             top: 0;
@@ -41,15 +35,24 @@
             transition: transform 0.1s linear;
         `;
         
-        // O segredo: Inserir a imagem no PAI do vídeo, não no body.
-        // Isso faz com que ela fique exatamente onde o vídeo está, respeitando a borda.
         const videoParent = video.parentElement;
-        videoParent.style.position = "relative"; // Garante que o pai seja a referência
-        videoParent.style.overflow = "hidden";   // Corta a foto na borda do reconhecimento
+        videoParent.style.position = "relative";
+        videoParent.style.overflow = "hidden";
         
-        video.style.opacity = "0"; // Esconde o vídeo
+        video.style.opacity = "0";
         videoParent.appendChild(imgOverlay);
         currentImage = imgOverlay;
+
+        // INTERCEPTOR DE CAPTURA: Engana o canvas do site
+        const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function(img, ...args) {
+            if (img === video) {
+                // Se o site tentar desenhar o vídeo, desenhamos a nossa imagem no lugar
+                originalDrawImage.call(this, imgOverlay, ...args);
+            } else {
+                originalDrawImage.call(this, img, ...args);
+            }
+        };
     };
 
     // Botão Selecionar Foto
