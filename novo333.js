@@ -106,7 +106,8 @@
     movVivaContainer.appendChild(checkMov);
 
     // Controles de Zoom
-    const createControl = (label, defaultValue) => {
+    // Controles de Zoom e Ruído
+    const createControl = (label, defaultValue, type) => {
         const div = document.createElement('div');
         div.style = "display:flex;flex-direction:column;gap:5px;font-size:12px;";
         div.innerHTML = `<span style="color:white">${label}</span>`;
@@ -123,19 +124,27 @@
         btnPlus.style = "width:30px;background:#112240;color:white;border:1px solid #64ffda;cursor:pointer;";
         
         btnMinus.onclick = () => {
-            currentScale -= 0.1;
-            val.innerText = currentScale.toFixed(1);
+            let v = parseFloat(val.innerText) - (type === 'zoom' ? 0.1 : 1);
+            val.innerText = v.toFixed(type === 'zoom' ? 1 : 0);
+            if (type === 'zoom') currentScale = v;
+            if (type === 'noise' && currentImage) {
+                currentImage.style.filter = `contrast(${100 + v}%) brightness(${100 + v/2}%)`;
+            }
         };
         btnPlus.onclick = () => {
-            currentScale += 0.1;
-            val.innerText = currentScale.toFixed(1);
+            let v = parseFloat(val.innerText) + (type === 'zoom' ? 0.1 : 1);
+            val.innerText = v.toFixed(type === 'zoom' ? 1 : 0);
+            if (type === 'zoom') currentScale = v;
+            if (type === 'noise' && currentImage) {
+                currentImage.style.filter = `contrast(${100 + v}%) brightness(${100 + v/2}%)`;
+            }
         };
         row.append(btnMinus, val, btnPlus);
         div.appendChild(row);
         return div;
     };
 
-    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1'), createControl('Ruído', '12'));
+    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1.0', 'zoom'), createControl('Ruído', '0', 'noise'));
     document.body.appendChild(panel);
 
     // Loop de animação
