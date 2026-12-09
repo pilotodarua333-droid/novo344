@@ -132,7 +132,7 @@
         return div;
     };
 
-    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1'));
+    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1'), createControl('Ruído', '12'));
     document.body.appendChild(panel);
 
     // Loop de animação
@@ -144,14 +144,13 @@
                 moveY += Math.cos(Date.now() / 700) * 0.3;
             }
             
-            // Adiciona a direção das setas
+            // Adiciona a direção das setas (funciona independente do isMoving)
             moveX += moveDir.x;
             moveY += moveDir.y;
 
             // Aplica Zoom e Posição simultaneamente
             currentImage.style.transform = `translate(${moveX}px, ${moveY}px) scale(${currentScale})`;
         }
-        requestAnimationFrame(update);
     }
     update();
 })();
