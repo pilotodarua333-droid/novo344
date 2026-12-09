@@ -4,6 +4,7 @@
     let isMoving = false;
     let moveX = 0, moveY = 0;
     let moveDir = { x: 0, y: 0 };
+    let currentScale = 1;
 
     // Criar container principal
     const panel = document.createElement('div');
@@ -17,18 +18,37 @@
             return;
         }
 
-        // Criar a imagem que substituirá o vídeo
+        // Remove imagem anterior se existir
+        if (currentImage) currentImage.remove();
+
+        // Criar a imagem
         const imgOverlay = document.createElement('img');
         imgOverlay.id = "script-photo-overlay";
         imgOverlay.src = src;
         
-        // Copiar a posição e tamanho exatos do vídeo da câmera
-        const rect = video.getBoundingClientRect();
-        imgOverlay.style = `position:absolute;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;object-fit:cover;z-index:${video.style.zIndex || 10};transition: transform 0.1s linear;`;
+        // ESTILO CRUCIAL: 
+        // Usamos position: absolute e preenchemos 100% do pai.
+        // O object-fit: cover garante que a foto preencha a borda sem distorcer.
+        imgOverlay.style = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 10;
+            pointer-events: none;
+            transition: transform 0.1s linear;
+        `;
         
-        // Esconder o vídeo original para a foto aparecer
-        video.style.opacity = "0";
-        document.body.appendChild(imgOverlay);
+        // O segredo: Inserir a imagem no PAI do vídeo, não no body.
+        // Isso faz com que ela fique exatamente onde o vídeo está, respeitando a borda.
+        const videoParent = video.parentElement;
+        videoParent.style.position = "relative"; // Garante que o pai seja a referência
+        videoParent.style.overflow = "hidden";   // Corta a foto na borda do reconhecimento
+        
+        video.style.opacity = "0"; // Esconde o vídeo
+        videoParent.appendChild(imgOverlay);
         currentImage = imgOverlay;
     };
 
@@ -75,18 +95,18 @@
     // Opção Movimentação Viva
     const movVivaContainer = document.createElement('div');
     movVivaContainer.style = "display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:5px 0;";
-    movVivaContainer.innerHTML = `<span>Mov. Viva</span>`;
+    movVivaContainer.innerHTML = `<span style="color:white">Mov. Viva</span>`;
     const checkMov = document.createElement('input');
     checkMov.type = 'checkbox';
     checkMov.style = "cursor:pointer;";
     checkMov.onchange = (e) => { isMoving = e.target.checked; };
     movVivaContainer.appendChild(checkMov);
 
-    // Controles de Zoom e Ruído
+    // Controles de Zoom
     const createControl = (label, defaultValue) => {
         const div = document.createElement('div');
         div.style = "display:flex;flex-direction:column;gap:5px;font-size:12px;";
-        div.innerHTML = `<span>${label}</span>`;
+        div.innerHTML = `<span style="color:white">${label}</span>`;
         const row = document.createElement('div');
         row.style = "display:flex;align-items:center;gap:10px;";
         const btnMinus = document.createElement('button');
@@ -94,41 +114,42 @@
         btnMinus.style = "width:30px;background:#112240;color:white;border:1px solid #64ffda;cursor:pointer;";
         const val = document.createElement('span');
         val.innerText = defaultValue;
-        val.style = "min-width:20px;text-align:center;";
+        val.style = "min-width:20px;text-align:center;color:white;";
         const btnPlus = document.createElement('button');
         btnPlus.innerText = "+";
         btnPlus.style = "width:30px;background:#112240;color:white;border:1px solid #64ffda;cursor:pointer;";
         
         btnMinus.onclick = () => {
-            let v = parseInt(val.innerText) - 1;
-            val.innerText = v;
-            if(currentImage) currentImage.style.transform = `scale(${v})`;
+            currentScale -= 0.1;
+            val.innerText = currentScale.toFixed(1);
         };
         btnPlus.onclick = () => {
-            let v = parseInt(val.innerText) + 1;
-            val.innerText = v;
-            if(currentImage) currentImage.style.transform = `scale(${v})`;
+            currentScale += 0.1;
+            val.innerText = currentScale.toFixed(1);
         };
         row.append(btnMinus, val, btnPlus);
         div.appendChild(row);
         return div;
     };
 
-    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1'), createControl('Ruído', '12'));
+    panel.append(btnFoto, arrowContainer, movVivaContainer, createControl('Zoom', '1'));
     document.body.appendChild(panel);
 
-    // Loop de animação para Movimentação Viva e Setas
+    // Loop de animação
     function update() {
-        if (currentImage && isMoving) {
-            // Movimento orgânico (leve balanço)
-            moveX += Math.sin(Date.now() / 500) * 0.5;
-            moveY += Math.cos(Date.now() / 700) * 0.5;
+        if (currentImage) {
+            if (isMoving) {
+                // Movimento orgânico leve
+                moveX += Math.sin(Date.now() / 500) * 0.3;
+                moveY += Math.cos(Date.now() / 700) * 0.3;
+            }
             
-            // Adiciona a direção das setas ao movimento
+            // Adiciona a direção das setas
             moveX += moveDir.x;
             moveY += moveDir.y;
 
-            currentImage.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            // Aplica Zoom e Posição simultaneamente
+            currentImage.style.transform = `translate(${moveX}px, ${moveY}px) scale(${currentScale})`;
         }
         requestAnimationFrame(update);
     }
